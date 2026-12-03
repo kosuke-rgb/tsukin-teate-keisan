@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>通勤手当(通勤費)の非課税限度額計算ツール | いくらまで税金がかからないか自動計算</title>
-<meta name="description" content="通勤方法(電車・バス／マイカー等)と支給額を入れるだけで、通勤手当(通勤費)の非課税限度額と課税される超過分の目安をすぐ自動計算。車通勤の片道距離を入れるだけで判定できる無料ツールです。2026年4月改正のマイカー通勤の新区分にも対応。通勤手当が扶養（130万円・136万円）や社会保険料に含まれるかも解説。">
+<title>通勤手当の計算ツール【2026年改正対応】距離・キロ単価から月額と非課税限度額を自動計算</title>
+<meta name="description" content="マイカー通勤の手当を「片道の距離×2×出勤日数×キロ単価」で計算し、距離ごとの非課税限度額と比べられます。通勤方法(電車・バス／マイカー等)と支給額を入れるだけで、通勤手当(通勤費)の非課税限度額と課税される超過分の目安をすぐ自動計算。車通勤の片道距離を入れるだけで判定できる無料ツールです。2026年4月改正のマイカー通勤の新区分にも対応。通勤手当が扶養（130万円・136万円）や社会保険料に含まれるかも解説。">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://webtools-labs.com/tsukin-teate-keisan/">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2370765779014113" crossorigin="anonymous"></script>
@@ -31,7 +31,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="webtools-labs">
-<meta property="og:title" content="通勤手当(通勤費)の非課税限度額計算ツール | いくらまで税金がかからないか自動計算">
+<meta property="og:title" content="通勤手当の計算ツール【2026年改正対応】距離・キロ単価から月額と非課税限度額を自動計算">
 <meta property="og:description" content="通勤方法と支給額を入れるだけで、通勤手当(通勤費)の非課税限度額と課税される超過分の目安をすぐ自動計算できます。">
 <meta property="og:url" content="https://webtools-labs.com/tsukin-teate-keisan/">
 <meta property="og:image" content="https://webtools-labs.com/tsukin-teate-keisan/og-image.png">
@@ -364,6 +364,28 @@ footer.site-footer a { color: var(--accent); }
     <p class="pr-cta-wrap"><a href="https://px.a8.net/svt/ejp?a8mat=4BC5IY+6TW2E2+38L8+BXYE9" rel="nofollow" target="_blank" class="pr-cta">エポスカード（年会費無料）の特典を見る</a></p>
   </div>
 
+  <section id="km-tanka">
+    <h2>キロ単価から通勤手当を計算（マイカー・バイク・自転車）</h2>
+    <p>マイカー通勤の手当は、多くの会社で「片道の距離 × 2（往復） × 出勤日数 × キロ単価」で計算します。キロ単価は法律で決まっているわけではなく、会社が就業規則（賃金規程）で決めます。ガソリン代をもとに決める場合は「ガソリン1Lの価格 ÷ 車の燃費（km/L）」が目安で、たとえば1Lが170円・燃費が1Lあたり12kmなら、約14円/kmです。</p>
+    <div class="field-row">
+      <div class="field">
+        <label for="kmOneWay">片道の距離（km）</label>
+        <input type="number" id="kmOneWay" min="0" step="0.1" value="10">
+      </div>
+      <div class="field">
+        <label for="kmUnit">キロ単価（円/km）</label>
+        <input type="number" id="kmUnit" min="0" step="0.5" value="15">
+      </div>
+      <div class="field">
+        <label for="kmDays">月の出勤日数（日）</label>
+        <input type="number" id="kmDays" min="0" max="31" step="1" value="20">
+      </div>
+    </div>
+    <div class="summary-cards" id="kmCards"></div>
+    <p style="text-align:center;margin:0.8rem 0 0"><button type="button" id="kmApply" class="share-btn" style="background:var(--accent,#0f766e);color:#fff;border:0;cursor:pointer">この金額で上の判定ツールを計算する</button></p>
+    <p class="disclaimer">月額は1円未満を四捨五入しています。非課税限度額は片道の距離で決まり、2km未満は全額が課税されます。会社によっては「1か月あたりの距離」で区切った定額表で支給する場合もあります。</p>
+  </section>
+
   <section>
     <h2>マイカー・自転車通勤の距離区分早見表（2026年4月改正後）</h2>
     <div class="ref-table">
@@ -631,6 +653,36 @@ footer.site-footer a { color: var(--accent); }
   parkingInput.addEventListener('input', render);
 
   render();
+
+  // キロ単価から月額を計算
+  var kmOneWay = document.getElementById('kmOneWay');
+  var kmUnit = document.getElementById('kmUnit');
+  var kmDays = document.getElementById('kmDays');
+  var kmCards = document.getElementById('kmCards');
+  var kmApply = document.getElementById('kmApply');
+  var kmMonthly = 0;
+  function renderKm() {
+    var km = Math.max(0, Number(kmOneWay.value) || 0);
+    var unit = Math.max(0, Number(kmUnit.value) || 0);
+    var days = Math.max(0, Math.floor(Number(kmDays.value) || 0));
+    kmMonthly = Math.round(km * 2 * days * unit);
+    var limit = carLimit(km);
+    var taxable = Math.max(0, kmMonthly - limit);
+    kmCards.innerHTML =
+      '<div class="summary-card"><div class="label">通勤手当（月額）</div><div class="value">' + yen(kmMonthly) + '</div><div class="sub">往復' + (Math.round(km * 2 * 10) / 10) + 'km × ' + days + '日 × ' + unit + '円</div></div>' +
+      '<div class="summary-card"><div class="label">非課税限度額（片道' + km + 'km）</div><div class="value">' + yen(limit) + '</div><div class="sub">' + (km < 2 ? '片道2km未満は全額課税' : '駐車場代の加算なしの場合') + '</div></div>' +
+      '<div class="summary-card"><div class="label">税金がかかる分（月額）</div><div class="value">' + yen(taxable) + '</div><div class="sub">' + (taxable > 0 ? '給与として所得税がかかります' : 'すべて非課税の範囲内です') + '</div></div>';
+  }
+  [kmOneWay, kmUnit, kmDays].forEach(function (el) { el.addEventListener('input', renderKm); });
+  kmApply.addEventListener('click', function () {
+    modeSelect.value = 'car';
+    allowanceInput.value = kmMonthly;
+    distanceInput.value = kmOneWay.value;
+    modeSelect.dispatchEvent(new Event('change'));
+    render();
+    document.getElementById('summaryCards').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  renderKm();
 
   var WEB3FORMS_ACCESS_KEY = '4551c9fd-4327-4bd4-97e0-8b93d85fd077';
   var contactForm = document.getElementById('contactForm');
